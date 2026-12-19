@@ -35,6 +35,7 @@ Multi-utente è fuori scope (vedi DECISIONS.md).
 - Coda offline: timbrature salvate in locale e sincronizzate al ritorno della rete
 - Promemoria (es. "non hai timbrato l'uscita")
 - Pianificazione turni ricorrenti (rotazioni a ciclo)
+- Importazione dello storico da Excel/CSV aziendale
 
 ## Cruscotto — cosa mostra
 
