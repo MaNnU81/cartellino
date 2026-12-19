@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --test:*)",
+      "Bash(npx serve:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Read(js/config.local.js)",
+      "Bash(clasp deploy:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}
