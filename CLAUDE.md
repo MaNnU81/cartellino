@@ -1,39 +1,42 @@
-# Cartellino — cruscotto personale del lavoratore
+# Cartellino — cruscotto del lavoratore
 
-Web app personale per gestire turni, timbrature, permessi, ferie e straordinari, con conteggi
-automatici (saldo ore, residui, straordinario). Si usa da browser su desktop e da smartphone
-(iPhone/Android), installabile come PWA sulla schermata Home.
+Web app per gestire turni, timbrature, permessi, ferie e straordinari, con conteggi automatici
+(saldo ore, residui, straordinario). Multi-utente: ognuno accede con il proprio account Google e
+i suoi dati stanno **solo in un Foglio Google nel suo Drive**. Si usa da browser su desktop e da
+smartphone (iPhone/Android), installabile come PWA.
 
 Lingua: **italiano** per UI, commenti, commit e documentazione. Codice (nomi di variabili,
 funzioni, file) in inglese.
 
 ## Documenti di contesto — leggili prima di lavorare su un'area
 
-- @docs/PRODUCT.md — visione, funzionalità (MVP / dopo), principi UX, scorciatoie
-- @docs/DOMAIN.md — glossario e **regole di calcolo** (la parte più delicata)
-- @docs/ARCHITECTURE.md — stack, struttura cartelle, modello dati su Google Sheets, API
+- @docs/PRODUCT.md — visione, funzionalità, configurazione iniziale, principi UX, scorciatoie
+- @docs/DOMAIN.md — glossario, parametri contrattuali e **regole di calcolo**
+- @docs/ARCHITECTURE.md — stack, accesso Google, modello dati, catalogo JSON, struttura cartelle
 - @docs/DECISIONS.md — decisioni prese e domande aperte
 
 Se una richiesta contraddice questi documenti, fermati e chiedi; se la decisione viene presa,
 aggiorna il documento relativo nella stessa modifica.
 
-## Stack (stesso delle app precedenti)
+## Stack
 
 - Frontend: HTML + CSS + JavaScript vanilla (ES modules), **nessun build step**, hosting su GitHub Pages
-- Backend: Google Apps Script pubblicato come Web App (`doGet` / `doPost`)
-- Database: un Google Sheet, un foglio (tab) per entità
+- Accesso: Google Identity Services (OAuth nel browser), scope **solo `drive.file`**
+- Dati utente: Google Sheets API v4 e Drive API v3 chiamate con `fetch` dal browser — **nessun backend**
+- Dati di riferimento: catalogo JSON in `data/` (contratti, patroni, modelli di turno, tipi di assenza)
+- Festività: API Nager.Date con calcolo locale come riserva
 - Grafici: Chart.js da CDN
-- PWA: `manifest.webmanifest` + service worker per installazione e cache della shell
+- PWA: `manifest.webmanifest` + service worker
 
-Non introdurre framework, bundler o dipendenze npm lato frontend senza chiedere.
+Non introdurre framework, bundler, backend o dipendenze npm lato frontend senza chiedere.
 
 ## Comandi
 
-- Avvio locale: `npx serve .` (oppure estensione Live Server di VS Code) dalla root
-- Test dei calcoli: `node --test tests/`
-- Deploy frontend: push su `main` → GitHub Pages
-- Deploy backend: con `clasp push` dalla cartella `apps-script/`, poi nuova versione del deployment
-  (oppure copia manuale nell'editor Apps Script). Il deploy lo fa l'utente: non eseguirlo da solo.
+- Avvio locale: `npx serve . -l 5500` dalla root (l'origine `http://localhost:5500` deve essere
+  autorizzata nel client OAuth di Google Cloud)
+- Test: `node --test tests/`
+- Validazione catalogo: `node tools/validate-catalog.mjs`
+- Deploy: push su `main` → GitHub Pages. Il push lo fa l'utente: non eseguirlo da solo.
 
 ## Regole di lavoro
 
@@ -42,13 +45,15 @@ Non introdurre framework, bundler o dipendenze npm lato frontend senza chiedere.
 2. **Tempo = minuti interi.** Mai ore decimali nei calcoli; la conversione `7,5 h ↔ 7:30` avviene solo
    in visualizzazione. Date come stringhe `YYYY-MM-DD`, orari come `HH:mm`, fuso Europe/Rome.
    Evita `new Date()` per l'aritmetica degli orari (problemi di fuso e ora legale).
-3. **Mobile first.** Ogni schermata deve funzionare a 375 px di larghezza, con target tocco ≥ 44 px.
-   L'azione più frequente (timbra entrata/uscita) deve stare a un tocco dall'apertura.
-4. **Scorciatoie da tastiera** su desktop per ogni azione frequente, documentate in PRODUCT.md
-   e visibili con `?`.
-5. Formati italiani in UI: date `gg/mm/aaaa`, giorni della settimana in italiano, ore `7:30`
-   (mai `7.5`), separatore decimale virgola.
-6. Valori contrattuali (ore giornaliere, maggiorazioni, maturazione ferie/ROL) **mai hardcoded**:
-   arrivano dal foglio `Impostazioni`.
-7. Modifiche piccole e verificabili. Prima di toccare più di 3 file, proponi un piano.
-8. Non committare segreti: il token API sta in `js/config.local.js` (in `.gitignore`).
+3. **Nessun valore contrattuale nel codice.** Ore, ferie, ROL, maggiorazioni arrivano dal profilo
+   dell'utente, precompilato dal catalogo `data/ccnl/` e modificabile.
+4. **Il catalogo non sovrascrive mai un valore modificato dall'utente.** Ogni parametro del profilo
+   ha un'origine (`catalogo` o `utente`): vedi DOMAIN.md → Parametri.
+5. **Privacy:** i dati dell'utente vanno solo tra il suo browser e il suo Drive. Niente analytics,
+   niente log remoti, niente invio di dati a terzi. Nager.Date riceve solo anno e paese.
+6. **Mobile first.** Ogni schermata funziona a 375 px, target tocco ≥ 44 px. Timbrare = 1 tocco.
+7. **Scorciatoie da tastiera** su desktop per ogni azione frequente, elencate in PRODUCT.md e visibili con `?`.
+8. Formati italiani in UI: date `gg/mm/aaaa`, ore `7:30` (mai `7.5`), virgola decimale.
+9. I file in `data/` contengono fonte e data di verifica: non inventare valori contrattuali.
+   Se un dato non è verificabile, lascialo `null` e segnalalo.
+10. Modifiche piccole e verificabili. Prima di toccare più di 3 file, proponi un piano.
